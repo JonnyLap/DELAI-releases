@@ -28,14 +28,14 @@ jobs:
           node native.js
           if ($LASTEXITCODE) {throw 'native'}
           ./build.ps1
-          python -m zipfile -c ../DELAI-1.0.0-beta.5-Windows-x64.zip (Get-ChildItem dist | ForEach-Object { $_.FullName })
-      - name: Verify upgrade from the published Beta 4 and rollback
+          python -m zipfile -c ../DELAI-1.0.0-beta.6-Windows-x64.zip (Get-ChildItem dist | ForEach-Object { $_.FullName })
+      - name: Verify upgrade from the published Beta 5 and rollback
         timeout-minutes: 5
         run: |
-          Invoke-WebRequest 'https://github.com/JonnyLap/DELAI-releases/releases/download/v1.0.0-beta.4/DELAI-1.0.0-beta.4-Windows-x64.zip' -OutFile old.zip
-          if ((Get-FileHash old.zip).Hash -ne '651949fe7ba42ff5938a5ac85c7ef3905ae4d78aa043a9f99221808aa8f07395') {throw 'Old build digest'}
+          Invoke-WebRequest 'https://github.com/JonnyLap/DELAI-releases/releases/download/v1.0.0-beta.5/DELAI-1.0.0-beta.5-Windows-x64.zip' -OutFile old.zip
+          if ((Get-FileHash old.zip).Hash -ne '4d29ba0dfae425a95129ee69109caaa18bdaafa92cf234abfd30d0f1e399b829') {throw 'Old build digest'}
           Expand-Archive old.zip old
-          node -e "const fs=require('fs'),p=require('path'),root=p.resolve('old/resources/app'),c=require(root+'/channel').channel(root,async url=>fs.readFileSync(p.basename(url)));(async()=>{const m=await c.check();await c.install(m.version);if(c.status().release!=='1.0.0-beta.5')throw Error('wrong version')})()"
+          node -e "const fs=require('fs'),p=require('path'),root=p.resolve('old/resources/app'),c=require(root+'/channel').channel(root,async url=>fs.readFileSync(p.basename(url)));(async()=>{const m=await c.check();await c.install(m.version);if(c.status().release!=='1.0.0-beta.6')throw Error('wrong version')})()"
           if ($LASTEXITCODE) {throw 'upgrade'}
           $env:SMS_TEST_PROFILE = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))).FullName
           $proc = Start-Process -FilePath '.\old\DELAI.exe' -ArgumentList '--smoke' -PassThru -Wait
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: DELAI-1.0.0-beta.5-Windows-x64.zip
+          path: DELAI-1.0.0-beta.6-Windows-x64.zip
           retention-days: 1
           compression-level: 0
   publish:
@@ -63,4 +63,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum *.zip
-          gh release create v1.0.0-beta.5 DELAI-1.0.0-beta.5-Windows-x64.zip DELAI-source.zip channel.json delai.gz --latest --target "$GITHUB_SHA" --title 'делАй 1.0.0 Beta 5' --notes 'Скачайте DELAI-1.0.0-beta.5-Windows-x64.zip, распакуйте целиком и запустите DELAI.exe. Перед переходом сделайте резервную копию и выйдите из старой версии через трей. DELAI-source.zip содержит исходники по AGPL-3.0. Остальные файлы нужны для встроенного обновления.'
+          gh release create v1.0.0-beta.6 DELAI-1.0.0-beta.6-Windows-x64.zip DELAI-source.zip channel.json delai.gz --latest --target "$GITHUB_SHA" --title 'делАй 1.0.0 Beta 6' --notes 'Скачайте DELAI-1.0.0-beta.6-Windows-x64.zip, распакуйте целиком и запустите DELAI.exe. Перед переходом сделайте резервную копию и выйдите из старой версии через трей. DELAI-source.zip содержит исходники по AGPL-3.0. Остальные файлы нужны для встроенного обновления.'
