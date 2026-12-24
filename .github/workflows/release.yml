@@ -1,0 +1,54 @@
+name: DELAI Windows release
+on:
+  push:
+    branches: [main]
+    paths: ['channel.json', '.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: |
+          Expand-Archive DELAI-source.zip source
+          cd source
+          npm ci --ignore-scripts
+          if ($LASTEXITCODE) {throw 'npm'}
+          node check-channel.js
+          if ($LASTEXITCODE) {throw 'channel'}
+          node -e "const fs=require('fs'),c=require('./channel'),m=c.verify(fs.readFileSync('../channel.json')),files=c.unpack(fs.readFileSync('../delai.gz'),m);for(const [f,v] of Object.entries(files))if(fs.readFileSync(f,'utf8')!==v)throw Error(f)"
+          if ($LASTEXITCODE) {throw 'signature'}
+          node native.js
+          if ($LASTEXITCODE) {throw 'native'}
+          ./build.ps1
+          python -m zipfile -c ../DELAI-1.0.0-beta.3-Windows-x64.zip (Get-ChildItem dist | ForEach-Object { $_.FullName })
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: DELAI-1.0.0-beta.3-Windows-x64.zip
+          retention-days: 1
+          compression-level: 0
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum *.zip
+          gh release create v1.0.0-beta.3 DELAI-1.0.0-beta.3-Windows-x64.zip DELAI-source.zip channel.json delai.gz --latest --target "$GITHUB_SHA" --title 'делАй 1.0.0 Beta 3' --notes 'Скачайте DELAI-1.0.0-beta.3-Windows-x64.zip, распакуйте целиком и запустите DELAI.exe. Перед переходом сделайте резервную копию и выйдите из старой версии через трей. DELAI-source.zip содержит исходники по AGPL-3.0. Остальные файлы нужны для встроенного обновления.'
